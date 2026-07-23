@@ -1,0 +1,18 @@
+# Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
+
+client_id = "df167b767682c00d32f9cdd715d8f971"
+application_url = "https://shopify.dev/apps/default-app-home"
+embedded = true
+name = "Volume Discount by Reference"
+
+[access_scopes]
+scopes = ""
+
+[webhooks]
+api_version = "2026-10"
+
+[auth]
+redirect_urls = [ "https://shopify.dev/apps/default-app-home/api/auth" ]
+
+[build]
+automatically_update_urls_on_dev = true
