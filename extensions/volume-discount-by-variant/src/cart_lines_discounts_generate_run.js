@@ -1,36 +1,67 @@
-const TARGET_VARIANT_ID = "gid://shopify/ProductVariant/49839553282394";
-const DISCOUNT_PERCENTAGE = 5.0;
-const MIN_QUANTITY = 2;
+import { DiscountClass } from "../generated/api";
+
+const DEFAULT_CONFIG = {
+  minQuantity: 2,
+  percentage: 5.0,
+};
 
 export function cartLinesDiscountsGenerateRun(input) {
-  const discounts = [];
+  if (!input.discount.discountClasses.includes(DiscountClass.Product)) {
+    return { operations: [] };
+  }
 
+  const config = parseConfig(input.discount.metafield?.value);
+
+  const linesBySku = new Map();
   for (const line of input.cart.lines) {
-    if (line.quantity < MIN_QUANTITY) continue;
+    if (line.merchandise.__typename !== "ProductVariant") continue;
 
-    const merchandise = line.merchandise;
-    if (merchandise.__typename !== "ProductVariant") continue;
+    const sku = line.merchandise.sku;
+    if (!sku) continue;
 
-    // MODO DESARROLLO: por variantId
-    const matches = merchandise.id === TARGET_VARIANT_ID;
+    const group = linesBySku.get(sku) ?? [];
+    group.push(line);
+    linesBySku.set(sku, group);
+  }
 
-    // MODO PRODUCCIÓN: por SKU
-    // const TARGET_SKU = "TU-SKU-AQUI";
-    // const matches = merchandise.sku === TARGET_SKU;
+  const candidates = [];
+  for (const group of linesBySku.values()) {
+    const totalQuantity = group.reduce((sum, line) => sum + line.quantity, 0);
+    if (totalQuantity < config.minQuantity) continue;
 
-    if (!matches) continue;
-
-    discounts.push({
-      message: `${DISCOUNT_PERCENTAGE}% descuento por volumen (≥${MIN_QUANTITY} uds.)`,
-      targets: [{ cartLine: { id: line.id } }],
+    candidates.push({
+      message: `${config.percentage}% descuento por volumen (≥${config.minQuantity} uds. misma referencia)`,
+      targets: group.map(line => ({ cartLine: { id: line.id } })),
       value: {
-        percentage: { value: DISCOUNT_PERCENTAGE },
+        percentage: { value: config.percentage },
       },
     });
   }
 
+  if (candidates.length === 0) {
+    return { operations: [] };
+  }
+
   return {
-    discounts,
-    discountApplicationStrategy: "FIRST",
+    operations: [
+      {
+        productDiscountsAdd: {
+          candidates,
+          selectionStrategy: "ALL",
+        },
+      },
+    ],
   };
+}
+
+function parseConfig(rawValue) {
+  try {
+    const parsed = JSON.parse(rawValue || "{}");
+    return {
+      minQuantity: Number(parsed.minQuantity ?? DEFAULT_CONFIG.minQuantity),
+      percentage: Number(parsed.percentage ?? DEFAULT_CONFIG.percentage),
+    };
+  } catch {
+    return DEFAULT_CONFIG;
+  }
 }

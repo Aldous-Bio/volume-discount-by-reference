@@ -1,135 +1,23 @@
-
 import "@shopify/ui-extensions/preact";
 import {render} from "preact";
-import {useState, useEffect, useMemo} from "preact/hooks";
+import {useEffect, useMemo, useState} from "preact/hooks";
 
 export default async () => {
   render(<App />, document.body);
 };
 
-function AppliesToCollections({
-  onClickAdd,
-  onClickRemove,
-  value,
-  defaultValue,
-  i18n,
-  appliesTo,
-  onAppliesToChange,
-}) {
-  return (
-    <s-section>
-      <s-box display="none">
-        <s-text-field
-          value={value.map(({id}) => id).join(",")}
-          label=""
-          name="collectionsIds"
-          defaultValue={defaultValue.map(({id}) => id).join(",")}
-        />
-      </s-box>
-      <s-stack gap="base">
-        <s-stack direction="inline" alignItems="end" gap="base">
-          <s-select
-            label={i18n.translate("collections.appliesTo")}
-            name="appliesTo"
-            value={appliesTo}
-            onChange={event =>
-              onAppliesToChange(event.currentTarget.value)
-            }
-          >
-            <s-option value="all">
-              {i18n.translate("collections.allProducts")}
-            </s-option>
-            <s-option value="collections">
-              {i18n.translate("collections.collections")}
-            </s-option>
-          </s-select>
-
-          {appliesTo === "all" ? null : (
-            <s-box inlineSize="180px">
-              <s-button onClick={onClickAdd}>
-                {i18n.translate("collections.buttonLabel")}
-              </s-button>
-            </s-box>
-          )}
-        </s-stack>
-        <CollectionsSection collections={value} onClickRemove={onClickRemove} />
-      </s-stack>
-    </s-section>
-  );
-}
-
-function CollectionsSection({
-  collections,
-  onClickRemove,
-}) {
-  if (collections.length === 0) {
-    return null;
-  }
-
-  return collections.map(collection => (
-    <s-stack
-      direction="inline"
-      alignItems="center"
-      justifyContent="space-between"
-      key={collection.id}
-    >
-      <s-link
-        href={`shopify://admin/collections/${collection.id.split("/").pop()}`}
-        target="_blank"
-      >
-        {collection.title}
-      </s-link>
-      <s-button variant="tertiary" onClick={() => onClickRemove(collection.id)}>
-        <s-icon type="x-circle" />
-      </s-button>
-    </s-stack>
-  ));
-}
-
 function App() {
   const {
     applyExtensionMetafieldChange,
     i18n,
-    initialPercentages,
-    onPercentageValueChange,
-    percentages,
+    initialConfig,
+    config,
+    onMinQuantityChange,
+    onPercentageChange,
     resetForm,
-    initialCollections,
-    collections,
-    appliesTo,
-    onAppliesToChange,
-    removeCollection,
-    onSelectedCollections,
-    loading,
   } = useExtensionData();
 
   const [error, setError] = useState();
-
-  const {discounts} = shopify;
-  const discountClassesSignalValue = discounts?.discountClasses?.value ?? [];
-
-  const handleToggleDiscountClass = async (nextValue) => {
-    const nextDiscountClasses = discountClassesSignalValue.includes(
-      nextValue,
-    )
-      ? discountClassesSignalValue.filter((c) => c !== nextValue)
-      : [...discountClassesSignalValue, nextValue];
-
-    const result =
-      await discounts?.updateDiscountClasses?.(nextDiscountClasses);
-
-    if (!result.success) {
-      setError(i18n.translate("error"));
-    }
-
-    if (result.success && error) {
-      setError(undefined);
-    }
-  };
-
-  if (loading) {
-    return <s-text>{i18n.translate("loading")}</s-text>;
-  }
 
   return (
     <s-function-settings
@@ -142,104 +30,24 @@ function App() {
       <s-section>
         <s-stack gap="base">
           {error ? <s-banner tone="critical">{error}</s-banner> : null}
-          <s-stack gap="none">
-            <s-checkbox
-              checked={discountClassesSignalValue.includes("product")}
-              onChange={() => handleToggleDiscountClass("product")}
-              label={i18n.translate("discountClasses.product")}
-              disabled={
-                discountClassesSignalValue.length === 1 &&
-                discountClassesSignalValue.includes("product")
-              }
-            />
-
-            {discountClassesSignalValue.includes("product") ? (
-              <s-stack gap="none">
-                <s-number-field
-                  label={i18n.translate("label")}
-                  name="product"
-                  value={String(percentages.product)}
-                  defaultValue={String(initialPercentages.product)}
-                  min={0}
-                  max={100}
-                  onChange={event =>
-                    onPercentageValueChange(
-                      "product",
-                      event.currentTarget.value,
-                    )
-                  }
-                  suffix="%"
-                />
-                <AppliesToCollections
-                  onClickAdd={onSelectedCollections}
-                  onClickRemove={removeCollection}
-                  value={collections}
-                  defaultValue={initialCollections}
-                  i18n={i18n}
-                  appliesTo={appliesTo}
-                  onAppliesToChange={onAppliesToChange}
-                />
-              </s-stack>
-            ) : null}
-          </s-stack>
-
-          <s-divider />
-
-          <s-stack gap="none">
-            <s-checkbox
-              checked={discountClassesSignalValue.includes("order")}
-              onChange={() => handleToggleDiscountClass("order")}
-              label={i18n.translate("discountClasses.order")}
-              disabled={
-                discountClassesSignalValue.length === 1 &&
-                discountClassesSignalValue.includes("order")
-              }
-            />
-
-            {discountClassesSignalValue.includes("order") ? (
-              <s-number-field
-                label={i18n.translate("label")}
-                name="order"
-                value={String(percentages.order)}
-                defaultValue={String(initialPercentages.order)}
-                min={0}
-                max={100}
-                onChange={event =>
-                  onPercentageValueChange("order", event.currentTarget.value)
-                }
-                suffix="%"
-              />
-            ) : null}
-          </s-stack>
-
-          <s-divider />
-
-          <s-stack gap="none">
-            <s-checkbox
-              checked={discountClassesSignalValue.includes("shipping")}
-              onChange={() => handleToggleDiscountClass("shipping")}
-              label={i18n.translate("discountClasses.shipping")}
-              disabled={
-                discountClassesSignalValue.length === 1 &&
-                discountClassesSignalValue.includes("shipping")
-              }
-            />
-
-            {discountClassesSignalValue.includes("shipping") ? (
-              <s-number-field
-                label={i18n.translate("label")}
-                name="shipping"
-                value={String(percentages.shipping)}
-                defaultValue={String(initialPercentages.shipping)}
-                min={0}
-                max={100}
-                onChange={event =>
-                  onPercentageValueChange("shipping", event.currentTarget.value)
-                }
-                suffix="%"
-              />
-            ) : null}
-          </s-stack>
+          <s-number-field
+            label={i18n.translate("minQuantity")}
+            name="minQuantity"
+            value={String(config.minQuantity)}
+            defaultValue={String(initialConfig.minQuantity)}
+            min={2}
+            onChange={event => onMinQuantityChange(event.currentTarget.value)}
+          />
+          <s-number-field
+            label={i18n.translate("percentage")}
+            name="percentage"
+            value={String(config.percentage)}
+            defaultValue={String(initialConfig.percentage)}
+            min={0}
+            max={100}
+            onChange={event => onPercentageChange(event.currentTarget.value)}
+            suffix="%"
+          />
         </s-stack>
       </s-section>
     </s-function-settings>
@@ -247,9 +55,9 @@ function App() {
 }
 
 function useExtensionData() {
-  const {applyMetafieldChange, i18n, data, resourcePicker, query} = shopify;
+  const {applyMetafieldChange, i18n, data, discounts} = shopify;
 
-  const metafieldConfig = useMemo(
+  const initialConfig = useMemo(
     () =>
       parseMetafield(
         data?.metafields?.find(
@@ -259,41 +67,25 @@ function useExtensionData() {
     [data?.metafields],
   );
 
-  const [percentages, setPercentages] = useState(metafieldConfig.percentages);
-  const [initialCollections, setInitialCollections] = useState(
-    [],
-  );
-  const [collections, setCollections] = useState([]);
-  const [appliesTo, setAppliesTo] = useState("all");
-  const [loading, setLoading] = useState(false);
+  const [config, setConfig] = useState(initialConfig);
 
   useEffect(() => {
-    const fetchCollections = async () => {
-      setLoading(true);
-      const selectedCollections = await getCollections(
-        metafieldConfig.collectionIds,
-        query,
-      );
-      setInitialCollections(selectedCollections);
-      setCollections(selectedCollections);
-      setLoading(false);
-      setAppliesTo(selectedCollections.length > 0 ? "collections" : "all");
-    };
-    fetchCollections();
-  }, [metafieldConfig.collectionIds, query]);
+    const discountClasses = discounts?.discountClasses?.value ?? [];
+    if (discountClasses.length !== 1 || discountClasses[0] !== "product") {
+      discounts?.updateDiscountClasses?.(["product"]);
+    }
+  }, [discounts?.discountClasses?.value]);
 
-  const onPercentageValueChange = async (type, value) => {
-    setPercentages(prev => ({
-      ...prev,
-      [type]: Number(value),
-    }));
+  const onMinQuantityChange = value => {
+    setConfig(prev => ({...prev, minQuantity: Number(value)}));
   };
 
-  const onAppliesToChange = (value) => {
-    setAppliesTo(value);
-    if (value === "all") {
-      setCollections([]);
-    }
+  const onPercentageChange = value => {
+    setConfig(prev => ({...prev, percentage: Number(value)}));
+  };
+
+  const resetForm = () => {
+    setConfig(initialConfig);
   };
 
   async function applyExtensionMetafieldChange() {
@@ -302,54 +94,21 @@ function useExtensionData() {
       namespace: "$app",
       key: "function-configuration",
       value: JSON.stringify({
-        cartLinePercentage: percentages.product,
-        orderPercentage: percentages.order,
-        deliveryPercentage: percentages.shipping,
-        collectionIds: collections.map(({id}) => id),
+        minQuantity: config.minQuantity,
+        percentage: config.percentage,
       }),
       valueType: "json",
     });
-    setInitialCollections(collections);
   }
-
-  const resetForm = () => {
-    setPercentages(metafieldConfig.percentages);
-    setCollections(initialCollections);
-    setAppliesTo(initialCollections.length > 0 ? "collections" : "all");
-  };
-
-  const onSelectedCollections = async () => {
-    const selection = await resourcePicker({
-      type: "collection",
-      selectionIds: collections.map(({id}) => ({id})),
-      action: "select",
-      multiple: true,
-      filter: {
-        archived: true,
-        variants: true,
-      },
-    });
-    setCollections(selection ?? []);
-  };
-
-  const removeCollection = (id) => {
-    setCollections(prev => prev.filter(collection => collection.id !== id));
-  };
 
   return {
     applyExtensionMetafieldChange,
     i18n,
-    initialPercentages: metafieldConfig.percentages,
-    onPercentageValueChange,
-    percentages,
+    initialConfig,
+    config,
+    onMinQuantityChange,
+    onPercentageChange,
     resetForm,
-    collections,
-    initialCollections,
-    removeCollection,
-    onSelectedCollections,
-    loading,
-    appliesTo,
-    onAppliesToChange,
   };
 }
 
@@ -357,40 +116,10 @@ function parseMetafield(value) {
   try {
     const parsed = JSON.parse(value || "{}");
     return {
-      percentages: {
-        product: Number(parsed.cartLinePercentage ?? 0),
-        order: Number(parsed.orderPercentage ?? 0),
-        shipping: Number(parsed.deliveryPercentage ?? 0),
-      },
-      collectionIds: parsed.collectionIds ?? [],
+      minQuantity: Number(parsed.minQuantity ?? 2),
+      percentage: Number(parsed.percentage ?? 5),
     };
   } catch {
-    return {
-      percentages: {product: 0, order: 0, shipping: 0},
-      collectionIds: [],
-    };
+    return {minQuantity: 2, percentage: 5};
   }
 }
-
-async function getCollections(
-  collectionGids,
-  adminApiQuery,
-) {
-  const query = `#graphql
-    query GetCollections($ids: [ID!]!) {
-      collections: nodes(ids: $ids) {
-        ... on Collection {
-          id
-          title
-        }
-      }
-    }
-  `;
-  const result = await adminApiQuery(
-    query,
-    {variables: {ids: collectionGids}},
-  );
-  return result?.data?.collections ?? [];
-}
-
-
