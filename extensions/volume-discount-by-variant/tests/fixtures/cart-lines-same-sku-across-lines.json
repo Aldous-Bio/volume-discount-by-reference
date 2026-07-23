@@ -37,7 +37,6 @@
           "productDiscountsAdd": {
             "candidates": [
               {
-                "message": "5% descuento por volumen (≥2 uds. misma referencia)",
                 "targets": [
                   { "cartLine": { "id": "gid://shopify/CartLine/0" } },
                   { "cartLine": { "id": "gid://shopify/CartLine/1" } }

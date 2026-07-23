@@ -30,7 +30,6 @@ export function cartLinesDiscountsGenerateRun(input) {
     if (totalQuantity < config.minQuantity) continue;
 
     candidates.push({
-      message: `${config.percentage}% descuento por volumen (≥${config.minQuantity} uds. misma referencia)`,
       targets: group.map(line => ({ cartLine: { id: line.id } })),
       value: {
         percentage: { value: config.percentage },
