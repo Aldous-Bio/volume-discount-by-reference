@@ -1,3 +1,6 @@
+# volume-discount-by-reference
+Aplicar descuentos por volumen cuando hay productos de la misma referencia
+
 # Shopify App Template - Extension only
 
 This is a template for building an [extension-only Shopify app](https://shopify.dev/docs/apps/build/app-extensions/build-extension-only-app). It contains the basics for building a Shopify app that uses only app extensions.
