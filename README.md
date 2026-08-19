@@ -1,81 +1,38 @@
-# volume-discount-by-reference
-Aplicar descuentos por volumen cuando hay productos de la misma referencia
+# Volume Discount by Reference
 
-# Shopify App Template - Extension only
+App de Shopify que aplica un descuento por volumen cuando el carrito contiene varias unidades de productos con la **misma referencia (SKU)**, aunque estén repartidas en variantes o líneas de carrito distintas.
 
-This is a template for building an [extension-only Shopify app](https://shopify.dev/docs/apps/build/app-extensions/build-extension-only-app). It contains the basics for building a Shopify app that uses only app extensions.
+## Cómo funciona
 
-This template doesn't include a server or the ability to embed a page in the Shopify Admin. If you want either of these capabilities, choose the [Remix app template](https://github.com/Shopify/shopify-app-template-remix) instead.
+1. La función de descuento agrupa todas las líneas del carrito por SKU (referencia).
+2. Suma las cantidades de cada grupo. Si esa suma alcanza la **cantidad mínima** configurada, aplica un **descuento en porcentaje** sobre todas las líneas de ese grupo.
+3. Si un grupo no llega a la cantidad mínima, no se le aplica ningún descuento.
+4. El descuento es de tipo "product" (afecta al precio de los productos, no al envío ni al pedido completo).
 
-Whether you choose to use this template or another one, you can use your preferred package manager and the Shopify CLI with [these steps](#installing-the-template).
+Código de la lógica: [cart_lines_discounts_generate_run.js](extensions/volume-discount-by-variant/src/cart_lines_discounts_generate_run.js)
 
-## Benefits
+## Configuración
 
-Shopify apps are built on a variety of Shopify tools to create a great merchant experience. The [create an app](https://shopify.dev/docs/apps/getting-started/create) tutorial in our developer documentation will guide you through creating a Shopify app.
+Desde el Admin de Shopify, al configurar el descuento, el comerciante puede ajustar dos valores:
 
-This app template does little more than install the CLI and scaffold a repository.
+- **Cantidad mínima** (`minQuantity`): unidades mínimas de la misma referencia para activar el descuento. Valor por defecto: 2.
+- **Porcentaje** (`percentage`): porcentaje de descuento aplicado. Valor por defecto: 5%.
 
-## Getting started
+Estos valores se guardan en un metafield de la app y se leen desde la función cada vez que se recalcula el carrito.
 
-### Requirements
+Interfaz de configuración: [DiscountFunctionSettings.jsx](extensions/volume-discount-settings/src/DiscountFunctionSettings.jsx)
 
-1. You must [download and install Node.js](https://nodejs.org/en/download/) if you don't already have it.
-1. You must [create a Shopify partner account](https://partners.shopify.com/signup) if you don’t have one.
-1. You must create a store for testing if you don't have one, either a [development store](https://help.shopify.com/en/partners/dashboard/development-stores#create-a-development-store) or a [Shopify Plus sandbox store](https://help.shopify.com/en/partners/dashboard/managing-stores/plus-sandbox-store).
+## Estructura del proyecto
 
-### Installing the template
+- `extensions/volume-discount-by-variant`: función del descuento (lógica que decide cuándo y cuánto descontar).
+- `extensions/volume-discount-settings`: extensión de UI que se muestra en el Admin para configurar `minQuantity` y `percentage`.
 
-This template can be installed using your preferred package manager:
+## Desarrollo local
 
-Using yarn:
-
-```shell
-yarn create @shopify/app
-```
-
-Using npm:
-
-```shell
-npm init @shopify/app@latest
-```
-
-Using pnpm:
-
-```shell
-pnpm create @shopify/app@latest
-```
-
-This will clone the template and install the required dependencies.
-
-#### Local Development
-
-[The Shopify CLI](https://shopify.dev/docs/apps/tools/cli) connects to an app in your Partners dashboard. It provides environment variables and runs commands in parallel.
-
-You can develop locally using your preferred package manager. Run one of the following commands from the root of your app.
-
-Using yarn:
-
-```shell
-yarn dev
-```
-
-Using npm:
+Requiere Node.js y una cuenta de partner de Shopify con una tienda de desarrollo para pruebas.
 
 ```shell
 npm run dev
 ```
 
-Using pnpm:
-
-```shell
-pnpm run dev
-```
-
-Open the URL generated in your console. Once you grant permission to the app, you can start development (such as generating extensions).
-
-## Developer resources
-
-- [Introduction to Shopify apps](https://shopify.dev/docs/apps/getting-started)
-- [App extensions](https://shopify.dev/docs/apps/build/app-extensions)
-- [Extension only apps](https://shopify.dev/docs/apps/build/app-extensions/build-extension-only-app)
-- [Shopify CLI](https://shopify.dev/docs/apps/tools/cli)
+Esto conecta con el Shopify CLI, abre la app en tu tienda de desarrollo y permite editar tanto la función como la UI de configuración con recarga en caliente.
