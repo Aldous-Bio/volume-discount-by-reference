@@ -3,7 +3,7 @@
 client_id = "df167b767682c00d32f9cdd715d8f971"
 application_url = "https://shopify.dev/apps/default-app-home"
 embedded = true
-name = "Volume Discount by Reference"
+name = "Volume Discount by Reference (Deprecated)"
 
 [access_scopes]
 scopes = "write_discounts"
